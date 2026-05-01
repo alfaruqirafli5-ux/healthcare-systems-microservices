@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Healthcare Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 font-sans">
+    <nav class="bg-blue-600 p-4 text-white shadow-lg">
+        <div class="container mx-auto font-bold text-xl">🏥 Smart Healthcare System</div>
+    </nav>
+
+    <div class="container mx-auto p-6 grid grid-cols-1 md:grid-cols-2 gap-8">
+        
+        <!-- Bagian Input Rekam Medis -->
+        <div class="bg-white p-6 rounded-xl shadow-md border-t-4 border-blue-500">
+            <h2 class="text-xl font-semibold mb-4 text-slate-700">Input Rekam Medis Baru</h2>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-600">ID Pasien (Cek di Patient Service)</label>
+                    <input type="number" id="patientId" class="w-full p-2 border rounded-md mt-1 focus:ring-2 focus:ring-blue-400 outline-none" placeholder="Contoh: 1">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-600">Diagnosa</label>
+                    <textarea id="diagnosa" class="w-full p-2 border rounded-md mt-1 focus:ring-2 focus:ring-blue-400 outline-none" rows="3" placeholder="Masukkan diagnosa..."></textarea>
+                </div>
+                <button onclick="submitMedicalRecord()" class="w-full bg-blue-600 text-white py-2 rounded-md hover:bg-blue-700 transition">
+                    Simpan Rekam Medis
+                </button>
+            </div>
+            <div id="status" class="mt-4 text-sm font-medium"></div>
+        </div>
+
+        <!-- Bagian Info Pasien (Read-only dari Patient Service) -->
+        <div class="bg-white p-6 rounded-xl shadow-md border-t-4 border-emerald-500">
+            <h2 class="text-xl font-semibold mb-4 text-slate-700">Cek Data Pasien</h2>
+            <div class="flex gap-2 mb-4">
+                <input type="number" id="searchId" class="flex-1 p-2 border rounded-md" placeholder="Cari ID Pasien...">
+                <button onclick="getPatientInfo()" class="bg-emerald-500 text-white px-4 py-2 rounded-md hover:bg-emerald-600">Cek</button>
+            </div>
+            <div id="patientResult" class="bg-slate-50 p-4 rounded-md hidden">
+                <p class="text-sm text-slate-500">Nama: <span id="resNama" class="font-bold text-slate-800"></span></p>
+                <p class="text-sm text-slate-500">NIK: <span id="resNik" class="font-bold text-slate-800"></span></p>
+                <p class="text-sm text-slate-500">Tgl Lahir: <span id="resTgl" class="font-bold text-slate-800"></span></p>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const PATIENT_API = "http://localhost:3001/patients";
+        const RECORD_API = "http://localhost:3002/records";
+
+        // Fungsi Cek Pasien
+        async function getPatientInfo() {
+            const id = document.getElementById('searchId').value;
+            const resDiv = document.getElementById('patientResult');
+            
+            try {
+                const response = await fetch(`${PATIENT_API}/${id}`);
+                if (!response.ok) throw new Error("Pasien tidak ditemukan");
+                
+                const data = await response.json();
+                document.getElementById('resNama').innerText = data.nama;
+                document.getElementById('resNik').innerText = data.nik;
+                document.getElementById('resTgl').innerText = data.tanggal_lahir;
+                resDiv.classList.remove('hidden');
+            } catch (err) {
+                alert(err.message);
+                resDiv.classList.add('hidden');
+            }
+        }
+
+        // Fungsi Simpan Rekam Medis
+        async function submitMedicalRecord() {
+            const patient_id = document.getElementById('patientId').value;
+            const diagnosa = document.getElementById('diagnosa').value;
+            const statusDiv = document.getElementById('status');
+
+            if(!patient_id || !diagnosa) return alert("Isi semua field!");
+
+            try {
+                const response = await fetch(RECORD_API, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ patient_id: parseInt(patient_id), diagnosa })
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    statusDiv.className = "mt-4 text-sm font-medium text-emerald-600";
+                    statusDiv.innerText = "✅ " + result.message;
+                } else {
+                    statusDiv.className = "mt-4 text-sm font-medium text-red-600";
+                    statusDiv.innerText = "❌ " + (result.error || "Gagal menyimpan");
+                }
+            } catch (err) {
+                statusDiv.className = "mt-4 text-sm font-medium text-red-600";
+                statusDiv.innerText = "❌ Gagal menghubungi server";
+            }
+        }
+    </script>
+</body>
+</html>
